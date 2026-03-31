@@ -1,0 +1,2081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowForge — Test UI</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500;600&display=swap');
+
+:root {
+  --bg: #07090f;
+  --surface: #0d1117;
+  --surface2: #111927;
+  --surface3: #162033;
+  --border: #1c2d42;
+  --border2: #243548;
+  --accent: #00d4ff;
+  --accent-dim: rgba(0,212,255,0.12);
+  --purple: #7c3aed;
+  --purple-dim: rgba(124,58,237,0.12);
+  --green: #10b981;
+  --green-dim: rgba(16,185,129,0.1);
+  --amber: #f59e0b;
+  --amber-dim: rgba(245,158,11,0.1);
+  --red: #ef4444;
+  --red-dim: rgba(239,68,68,0.1);
+  --text: #dde6f0;
+  --text-muted: #4e6880;
+  --text-dim: #7a9ab5;
+  --sidebar-w: 220px;
+  --header-h: 56px;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100%; overflow:hidden; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width:5px; height:5px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--border2); border-radius:3px; }
+
+/* ── GRID OVERLAY ── */
+body::before {
+  content:'';
+  position:fixed; inset:0;
+  background-image:
+    linear-gradient(rgba(0,212,255,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,212,255,0.025) 1px, transparent 1px);
+  background-size: 48px 48px;
+  pointer-events:none; z-index:0;
+}
+
+/* ── HEADER ── */
+.header {
+  height: var(--header-h);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 16px;
+  position: relative;
+  z-index: 10;
+  flex-shrink: 0;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-mark {
+  width:32px; height:32px;
+  background: linear-gradient(135deg, var(--accent), var(--purple));
+  border-radius:8px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:16px;
+  box-shadow: 0 0 16px rgba(0,212,255,0.3);
+}
+
+.logo-name {
+  font-family:'Syne', sans-serif;
+  font-size:18px; font-weight:800;
+  background: linear-gradient(90deg, #fff 0%, var(--accent) 100%);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+}
+
+.logo-badge {
+  font-family:'DM Mono', monospace;
+  font-size:9px; text-transform:uppercase; letter-spacing:1.5px;
+  color: var(--text-muted);
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  padding: 2px 8px; border-radius:4px;
+}
+
+.header-right {
+  margin-left:auto;
+  display:flex; align-items:center; gap:12px;
+}
+
+.api-url-display {
+  font-family:'DM Mono', monospace;
+  font-size:11px; color:var(--text-muted);
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  padding: 5px 12px; border-radius:6px;
+  display:flex; align-items:center; gap:8px;
+}
+
+.status-dot {
+  width:6px; height:6px; border-radius:50%;
+  background: var(--green);
+  box-shadow: 0 0 6px var(--green);
+  animation: pulse 2s infinite;
+}
+
+.status-dot.offline { background:var(--red); box-shadow:0 0 6px var(--red); animation:none; }
+
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+/* ── LAYOUT ── */
+.layout {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+  z-index: 1;
+}
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+
+.nav-section {
+  padding: 16px 12px 6px;
+  font-family:'DM Mono', monospace;
+  font-size:9px; text-transform:uppercase; letter-spacing:2px;
+  color: var(--text-muted);
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px;
+  cursor: pointer;
+  color: var(--text-dim);
+  font-size:13px;
+  transition: all 0.15s;
+  border-left: 2px solid transparent;
+  margin: 1px 0;
+}
+
+.nav-item:hover { background:var(--surface2); color:var(--text); }
+.nav-item.active {
+  background: var(--accent-dim);
+  color: var(--accent);
+  border-left-color: var(--accent);
+  font-weight:500;
+}
+
+.nav-icon { font-size:14px; width:18px; text-align:center; }
+
+.nav-badge {
+  margin-left:auto;
+  background: var(--red-dim);
+  color: var(--red);
+  border: 1px solid rgba(239,68,68,0.25);
+  font-family:'DM Mono', monospace;
+  font-size:9px;
+  padding: 1px 6px; border-radius:10px;
+}
+
+/* ── MAIN CONTENT ── */
+.main {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ── PAGE TITLE ── */
+.page-title {
+  font-family:'Syne', sans-serif;
+  font-size:20px; font-weight:700;
+  margin-bottom:2px;
+}
+.page-sub { font-size:12px; color:var(--text-muted); }
+
+/* ── CARDS ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius:12px;
+  overflow:hidden;
+}
+
+.card-head {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between;
+}
+
+.card-title {
+  font-family:'Syne', sans-serif;
+  font-size:13px; font-weight:700;
+  display:flex; align-items:center; gap:8px;
+}
+
+.card-body { padding:18px; }
+
+/* ── METRIC STRIP ── */
+.metrics-strip {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+}
+
+.metric {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius:10px;
+  padding: 14px 16px;
+  position:relative;
+  overflow:hidden;
+}
+
+.metric::after {
+  content:'';
+  position:absolute; bottom:0; left:0; right:0; height:2px;
+  background: var(--m-color, var(--accent));
+  opacity:0.6;
+}
+
+.metric-val {
+  font-family:'Syne', sans-serif;
+  font-size:28px; font-weight:800;
+  line-height:1;
+  color: var(--m-color, var(--text));
+  margin-bottom:4px;
+}
+
+.metric-lbl {
+  font-size:11px; color:var(--text-muted);
+  font-family:'DM Mono', monospace;
+  text-transform:uppercase; letter-spacing:0.5px;
+}
+
+.metric-sub {
+  font-size:10px; color:var(--text-muted);
+  margin-top:6px;
+}
+
+/* ── GRIDS ── */
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; }
+
+/* ── TABLE ── */
+.tbl { width:100%; border-collapse:collapse; }
+.tbl th {
+  font-family:'DM Mono', monospace;
+  font-size:9px; text-transform:uppercase; letter-spacing:1.5px;
+  color:var(--text-muted);
+  text-align:left; padding:9px 14px;
+  border-bottom: 1px solid var(--border);
+  white-space:nowrap;
+}
+
+.tbl td {
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(28,45,66,0.5);
+  color: var(--text-dim);
+  vertical-align:middle;
+}
+
+.tbl tbody tr {
+  cursor:pointer;
+  transition: background 0.15s;
+}
+.tbl tbody tr:hover td { background: rgba(0,212,255,0.03); color:var(--text); }
+.tbl tbody tr.selected td { background: rgba(0,212,255,0.06); }
+
+.tbl td:last-child { white-space:nowrap; }
+
+/* ── BADGES ── */
+.badge {
+  display:inline-flex; align-items:center; gap:5px;
+  padding: 3px 8px; border-radius:20px;
+  font-size:10px; font-family:'DM Mono', monospace; font-weight:500;
+  white-space:nowrap;
+}
+
+.badge::before {
+  content:'';
+  width:4px; height:4px; border-radius:50%;
+  background:currentColor;
+  flex-shrink:0;
+}
+
+.badge-INITIATED        { background:rgba(90,114,144,0.15); color:var(--text-muted); border:1px solid rgba(90,114,144,0.25); }
+.badge-CHECKING_ELIGIBILITY { background:var(--accent-dim); color:var(--accent); border:1px solid rgba(0,212,255,0.25); }
+.badge-ELIGIBLE         { background:var(--green-dim); color:var(--green); border:1px solid rgba(16,185,129,0.25); }
+.badge-PENDING_REVIEW   { background:var(--amber-dim); color:var(--amber); border:1px solid rgba(245,158,11,0.25); }
+.badge-PROCESSING       { background:var(--purple-dim); color:#a78bfa; border:1px solid rgba(124,58,237,0.25); }
+.badge-AWAITING_ASYNC   { background:var(--amber-dim); color:var(--amber); border:1px solid rgba(245,158,11,0.25); }
+.badge-APPROVED         { background:var(--green-dim); color:var(--green); border:1px solid rgba(16,185,129,0.3); }
+.badge-REJECTED         { background:var(--red-dim); color:var(--red); border:1px solid rgba(239,68,68,0.25); }
+.badge-CANCELLED        { background:rgba(90,114,144,0.12); color:var(--text-muted); border:1px solid rgba(90,114,144,0.2); }
+.badge-FAILED           { background:var(--red-dim); color:var(--red); border:1px solid rgba(239,68,68,0.3); }
+.badge-PASS             { background:var(--green-dim); color:var(--green); border:1px solid rgba(16,185,129,0.25); }
+.badge-FAIL             { background:var(--red-dim); color:var(--red); border:1px solid rgba(239,68,68,0.25); }
+.badge-PENDING          { background:var(--amber-dim); color:var(--amber); border:1px solid rgba(245,158,11,0.25); }
+.badge-SKIPPED          { background:rgba(90,114,144,0.1); color:var(--text-muted); border:1px solid var(--border); }
+
+.badge-running::before  { animation: pulse 1s infinite; }
+
+/* ── FORMS ── */
+.form-group { margin-bottom:14px; }
+.form-label {
+  display:block;
+  font-size:11px; font-family:'DM Mono', monospace;
+  color:var(--text-muted); text-transform:uppercase; letter-spacing:0.8px;
+  margin-bottom:6px;
+}
+
+.form-input, .form-select, .form-textarea {
+  width:100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius:7px;
+  padding: 8px 12px;
+  color:var(--text);
+  font-family:'Inter', sans-serif;
+  font-size:13px;
+  transition: border-color 0.15s;
+  outline:none;
+}
+
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(0,212,255,0.08);
+}
+
+.form-textarea {
+  resize:vertical; min-height:120px;
+  font-family:'DM Mono', monospace; font-size:12px;
+}
+
+.form-select option { background: var(--surface2); }
+
+/* ── BUTTONS ── */
+.btn {
+  padding: 8px 16px;
+  border-radius:7px;
+  font-size:12px; font-weight:500;
+  cursor:pointer; border:none;
+  transition: all 0.15s;
+  display:inline-flex; align-items:center; gap:6px;
+  font-family:'Inter', sans-serif;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #060a10;
+  font-weight:600;
+}
+.btn-primary:hover { background:#00bce0; transform:translateY(-1px); }
+.btn-primary:disabled { opacity:0.4; cursor:not-allowed; transform:none; }
+
+.btn-ghost {
+  background: var(--surface2);
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+}
+.btn-ghost:hover { border-color:var(--accent); color:var(--accent); }
+
+.btn-danger {
+  background: var(--red-dim);
+  color: var(--red);
+  border: 1px solid rgba(239,68,68,0.25);
+}
+.btn-danger:hover { background: rgba(239,68,68,0.2); }
+
+.btn-success {
+  background: var(--green-dim);
+  color: var(--green);
+  border: 1px solid rgba(16,185,129,0.25);
+}
+.btn-success:hover { background: rgba(16,185,129,0.2); }
+
+.btn-sm { padding: 5px 10px; font-size:11px; }
+
+/* ── CODE BLOCK ── */
+.code-view {
+  background: #040710;
+  border: 1px solid var(--border);
+  border-radius:8px;
+  padding: 14px;
+  font-family:'DM Mono', monospace;
+  font-size:11px; line-height:1.7;
+  color: #a8c5dd;
+  overflow:auto;
+  white-space:pre-wrap;
+  word-break:break-all;
+  max-height:320px;
+}
+
+/* ── TIMELINE ── */
+.timeline { padding-left:20px; position:relative; }
+.timeline::before {
+  content:'';
+  position:absolute; left:5px; top:0; bottom:0;
+  width:1px; background: linear-gradient(to bottom, var(--accent), transparent);
+}
+
+.tl-item {
+  position:relative; margin-bottom:14px;
+}
+
+.tl-item::before {
+  content:'';
+  position:absolute; left:-18px; top:4px;
+  width:7px; height:7px; border-radius:50%;
+  background: var(--dot, var(--accent));
+  box-shadow: 0 0 6px var(--dot, var(--accent));
+}
+
+.tl-time {
+  font-family:'DM Mono', monospace;
+  font-size:9px; color:var(--text-muted); margin-bottom:1px;
+}
+
+.tl-event { font-size:12px; color:var(--text); margin-bottom:1px; }
+.tl-detail { font-size:11px; color:var(--text-muted); }
+
+/* ── MODAL ── */
+.modal-overlay {
+  position:fixed; inset:0;
+  background: rgba(4,7,16,0.8);
+  backdrop-filter:blur(4px);
+  z-index:100;
+  display:flex; align-items:center; justify-content:center;
+  opacity:0; pointer-events:none;
+  transition: opacity 0.2s;
+}
+
+.modal-overlay.open { opacity:1; pointer-events:all; }
+
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius:14px;
+  width:640px; max-width:92vw;
+  max-height:88vh;
+  overflow-y:auto;
+  transform: translateY(8px);
+  transition: transform 0.2s;
+}
+
+.modal-overlay.open .modal { transform:translateY(0); }
+
+.modal-head {
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between;
+}
+
+.modal-title {
+  font-family:'Syne', sans-serif;
+  font-size:15px; font-weight:700;
+}
+
+.modal-close {
+  background:none; border:none;
+  color:var(--text-muted); cursor:pointer;
+  font-size:18px; line-height:1;
+  width:28px; height:28px;
+  display:flex; align-items:center; justify-content:center;
+  border-radius:6px;
+}
+.modal-close:hover { background:var(--surface2); color:var(--text); }
+
+.modal-body { padding:20px; }
+.modal-foot {
+  padding:14px 20px;
+  border-top:1px solid var(--border);
+  display:flex; justify-content:flex-end; gap:8px;
+}
+
+/* ── TABS (inline) ── */
+.inline-tabs {
+  display:flex; gap:2px;
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:8px; padding:3px;
+  width:fit-content; margin-bottom:16px;
+}
+
+.inline-tab {
+  padding:5px 14px; border-radius:5px;
+  font-size:11px; font-family:'DM Mono', monospace;
+  cursor:pointer; color:var(--text-muted);
+  transition:all 0.15s; border:none; background:none;
+}
+
+.inline-tab.active {
+  background:var(--surface); color:var(--accent);
+  border:1px solid var(--border);
+  box-shadow: 0 0 8px rgba(0,212,255,0.08);
+}
+
+/* ── STEP CHIPS ── */
+.step-flow {
+  display:flex; align-items:center; gap:0; flex-wrap:wrap; margin:10px 0;
+}
+
+.step-chip {
+  padding:6px 12px; border-radius:6px;
+  font-size:10px; font-family:'DM Mono', monospace;
+  border:1px solid var(--border);
+  background:var(--surface2); color:var(--text-dim);
+  text-align:center;
+}
+
+.step-chip.done   { border-color:var(--green); color:var(--green); background:var(--green-dim); }
+.step-chip.active { border-color:var(--accent); color:var(--accent); background:var(--accent-dim); }
+.step-chip.async  { border-style:dashed; }
+.step-chip.error  { border-color:var(--red); color:var(--red); background:var(--red-dim); }
+
+.step-arrow { color:var(--border); padding:0 4px; font-size:14px; }
+
+/* ── TOAST ── */
+.toast-container {
+  position:fixed; bottom:20px; right:20px;
+  display:flex; flex-direction:column; gap:8px;
+  z-index:200;
+}
+
+.toast {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:10px 14px;
+  font-size:12px;
+  min-width:220px;
+  display:flex; align-items:center; gap:10px;
+  animation: slideIn 0.2s ease;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+}
+
+.toast.success { border-color:rgba(16,185,129,0.4); }
+.toast.error   { border-color:rgba(239,68,68,0.4); }
+.toast.info    { border-color:rgba(0,212,255,0.3); }
+
+@keyframes slideIn { from { transform:translateX(20px); opacity:0; } }
+
+/* ── REFRESH INDICATOR ── */
+.refresh-ring {
+  width:14px; height:14px;
+  border:2px solid var(--border);
+  border-top-color:var(--accent);
+  border-radius:50%;
+  animation:spin 0.8s linear infinite;
+}
+
+@keyframes spin { to { transform:rotate(360deg); } }
+
+/* ── PAGE SECTIONS ── */
+.section { display:none; }
+.section.active { display:block; }
+
+/* ── EMPTY STATE ── */
+.empty-state {
+  text-align:center; padding:40px 20px;
+  color:var(--text-muted);
+}
+
+.empty-icon { font-size:32px; margin-bottom:10px; opacity:0.4; }
+.empty-text { font-size:13px; }
+
+/* ── CHECK ITEM ── */
+.check-item {
+  display:flex; align-items:center; gap:12px;
+  padding:12px 14px;
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:8px;
+  margin-bottom:8px;
+  cursor:pointer;
+  transition:all 0.15s;
+}
+
+.check-item:hover { border-color:var(--accent); }
+.check-item-icon { font-size:16px; }
+.check-item-name { font-weight:500; font-size:13px; }
+.check-item-id { font-family:'DM Mono', monospace; font-size:10px; color:var(--text-muted); }
+
+/* ── JSON EDITOR ── */
+.json-editor {
+  position:relative;
+}
+
+.json-valid { border-color: var(--green) !important; }
+.json-invalid { border-color: var(--red) !important; }
+
+.json-status {
+  position:absolute; right:10px; bottom:8px;
+  font-family:'DM Mono', monospace; font-size:9px;
+}
+
+.json-status.ok  { color:var(--green); }
+.json-status.err { color:var(--red); }
+
+/* ── POLL INDICATOR ── */
+.poll-badge {
+  font-family:'DM Mono', monospace; font-size:9px;
+  padding:2px 8px; border-radius:10px;
+  background:var(--green-dim); color:var(--green);
+  border:1px solid rgba(16,185,129,0.25);
+  display:flex; align-items:center; gap:5px;
+}
+
+/* ── PROGRESS BAR ── */
+.progress-bar {
+  height:3px; background:var(--border); border-radius:2px; overflow:hidden;
+}
+.progress-fill {
+  height:100%; border-radius:2px;
+  background: linear-gradient(90deg, var(--accent), var(--purple));
+  transition:width 0.5s ease;
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">
+    <div class="logo-mark">⚡</div>
+    <div class="logo-name">FlowForge</div>
+    <div class="logo-badge">Test Console</div>
+  </div>
+  <div class="header-right">
+    <div class="api-url-display">
+      <div class="status-dot" id="apiDot"></div>
+      <span id="apiUrlDisplay">http://localhost:8080/api</span>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="checkApiHealth()">⟳ Ping</button>
+    <button class="btn btn-ghost btn-sm" onclick="showSettings()">⚙ Settings</button>
+  </div>
+</div>
+
+<!-- LAYOUT -->
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="nav-section">Monitor</div>
+    <div class="nav-item active" onclick="showSection('dashboard')">
+      <span class="nav-icon">◈</span> Dashboard
+    </div>
+    <div class="nav-item" onclick="showSection('instances')">
+      <span class="nav-icon">≡</span> Instances
+      <span class="nav-badge" id="pendingBadge" style="display:none">0</span>
+    </div>
+    <div class="nav-item" onclick="showSection('auditlog')">
+      <span class="nav-icon">📋</span> Audit Log
+    </div>
+
+    <div class="nav-section">Configure</div>
+    <div class="nav-item" onclick="showSection('definitions')">
+      <span class="nav-icon">📄</span> Definitions
+    </div>
+    <div class="nav-item" onclick="showSection('checks')">
+      <span class="nav-icon">✓</span> Check Registry
+    </div>
+
+    <div class="nav-section">Test</div>
+    <div class="nav-item" onclick="showSection('trigger')">
+      <span class="nav-icon">▶</span> Trigger Workflow
+    </div>
+    <div class="nav-item" onclick="showSection('override')">
+      <span class="nav-icon">👤</span> Manual Override
+    </div>
+
+    <div class="nav-section" style="margin-top:auto;">Tools</div>
+    <div class="nav-item" onclick="showSection('rawapi')">
+      <span class="nav-icon">{ }</span> Raw API
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main" id="mainContent">
+
+    <!-- ═══ DASHBOARD ═══ -->
+    <div class="section active" id="section-dashboard">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div>
+          <div class="page-title">Dashboard</div>
+          <div class="page-sub">Live workflow metrics and activity</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="poll-badge" id="pollBadge">
+            <div class="refresh-ring" style="width:10px;height:10px;border-width:1.5px;"></div>
+            Auto-refresh 5s
+          </div>
+          <button class="btn btn-ghost btn-sm" onclick="loadDashboard()">↺ Refresh</button>
+        </div>
+      </div>
+
+      <!-- Metrics -->
+      <div class="metrics-strip" style="margin-bottom:16px;">
+        <div class="metric" style="--m-color:var(--accent)">
+          <div class="metric-val" id="m-total">—</div>
+          <div class="metric-lbl">Total Today</div>
+          <div class="metric-sub" id="m-total-sub">Loading...</div>
+        </div>
+        <div class="metric" style="--m-color:var(--green)">
+          <div class="metric-val" id="m-approved">—</div>
+          <div class="metric-lbl">Approved</div>
+          <div class="metric-sub">terminal ✓</div>
+        </div>
+        <div class="metric" style="--m-color:var(--red)">
+          <div class="metric-val" id="m-rejected">—</div>
+          <div class="metric-lbl">Rejected</div>
+          <div class="metric-sub">terminal ✗</div>
+        </div>
+        <div class="metric" style="--m-color:var(--amber)">
+          <div class="metric-val" id="m-pending">—</div>
+          <div class="metric-lbl">Pending Review</div>
+          <div class="metric-sub">needs action</div>
+        </div>
+        <div class="metric" style="--m-color:#a78bfa">
+          <div class="metric-val" id="m-active">—</div>
+          <div class="metric-lbl">Active</div>
+          <div class="metric-sub">in progress</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Recent Instances -->
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">⟳ Recent Instances</div>
+            <button class="btn btn-ghost btn-sm" onclick="showSection('instances')">View All →</button>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="tbl" id="dash-instances-tbl">
+              <thead>
+                <tr>
+                  <th>ID</th><th>Type</th><th>Status</th><th>Entity</th><th>Age</th>
+                </tr>
+              </thead>
+              <tbody id="dash-instances-body">
+                <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px;">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Pending Reviews -->
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">👤 Pending Reviews</div>
+            <span id="pending-count-chip" class="badge badge-PENDING_REVIEW"></span>
+          </div>
+          <div id="pending-list" style="padding:8px;">
+            <div class="empty-state"><div class="empty-icon">✓</div><div class="empty-text">No pending reviews</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ INSTANCES ═══ -->
+    <div class="section" id="section-instances">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div>
+          <div class="page-title">Workflow Instances</div>
+          <div class="page-sub">All workflow instances with filtering</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <select class="form-select" style="width:160px;" id="filter-type" onchange="loadInstances()">
+            <option value="">All Types</option>
+            <option value="LOAN_APPLICATION">Loan Application</option>
+            <option value="WIRE_TRANSFER">Wire Transfer</option>
+            <option value="ACCOUNT_OPENING">Account Opening</option>
+          </select>
+          <select class="form-select" style="width:160px;" id="filter-status" onchange="loadInstances()">
+            <option value="">All Statuses</option>
+            <option value="INITIATED">Initiated</option>
+            <option value="CHECKING_ELIGIBILITY">Checking Eligibility</option>
+            <option value="ELIGIBLE">Eligible</option>
+            <option value="PENDING_REVIEW">Pending Review</option>
+            <option value="PROCESSING">Processing</option>
+            <option value="AWAITING_ASYNC">Awaiting Async</option>
+            <option value="APPROVED">Approved</option>
+            <option value="REJECTED">Rejected</option>
+            <option value="FAILED">Failed</option>
+          </select>
+          <button class="btn btn-ghost btn-sm" onclick="loadInstances()">↺</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="overflow-x:auto;">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th>Instance ID</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>Entity</th>
+                <th>Current Step</th>
+                <th>Created</th>
+                <th>Duration</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="instances-body">
+              <tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:24px;">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="padding:12px 14px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+          <span id="instances-count" style="font-size:11px;color:var(--text-muted);font-family:'DM Mono',monospace;"></span>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-ghost btn-sm" id="prev-btn" onclick="changePage(-1)">← Prev</button>
+            <span id="page-indicator" style="font-size:11px;color:var(--text-muted);padding:5px 10px;"></span>
+            <button class="btn btn-ghost btn-sm" id="next-btn" onclick="changePage(1)">Next →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ AUDIT LOG ═══ -->
+    <div class="section" id="section-auditlog">
+      <div style="margin-bottom:16px;">
+        <div class="page-title">Audit Log</div>
+        <div class="page-sub">Select an instance to view its full event trail</div>
+      </div>
+      <div class="grid-2" style="align-items:start;">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Instance Selector</div>
+          </div>
+          <div class="card-body">
+            <div class="form-group">
+              <label class="form-label">Instance ID</label>
+              <div style="display:flex;gap:8px;">
+                <input class="form-input" id="audit-instance-id" placeholder="wf-instance-uuid" style="flex:1;">
+                <button class="btn btn-primary btn-sm" onclick="loadAuditTrail()">Load</button>
+              </div>
+            </div>
+            <div id="audit-instance-summary"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">📋 Audit Trail</div>
+            <span id="audit-count" style="font-size:11px;color:var(--text-muted);font-family:'DM Mono',monospace;"></span>
+          </div>
+          <div style="padding:16px;max-height:500px;overflow-y:auto;">
+            <div class="timeline" id="audit-timeline">
+              <div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">Enter an instance ID above</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ DEFINITIONS ═══ -->
+    <div class="section" id="section-definitions">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div>
+          <div class="page-title">Workflow Definitions</div>
+          <div class="page-sub">Configure and manage workflow types stored in MongoDB</div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="openDefEditor(null)">+ New Definition</button>
+      </div>
+
+      <div class="grid-2" style="align-items:start;">
+        <div class="card">
+          <div class="card-head"><div class="card-title">Active Definitions</div></div>
+          <div id="def-list" style="padding:8px;">
+            <div class="empty-state"><div class="empty-icon">📄</div><div class="empty-text">Loading...</div></div>
+          </div>
+        </div>
+        <div class="card" id="def-detail-card" style="display:none;">
+          <div class="card-head">
+            <div class="card-title" id="def-detail-title">Definition Detail</div>
+            <button class="btn btn-ghost btn-sm" onclick="editSelectedDef()">Edit</button>
+          </div>
+          <div class="card-body" id="def-detail-body"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ CHECKS ═══ -->
+    <div class="section" id="section-checks">
+      <div style="margin-bottom:16px;">
+        <div class="page-title">Check Registry</div>
+        <div class="page-sub">All registered plug-in eligibility checks discovered at startup</div>
+      </div>
+      <div class="grid-2" style="align-items:start;">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Registered Checks</div>
+            <span id="checks-count" style="font-size:11px;color:var(--text-muted);"></span>
+          </div>
+          <div id="checks-list" style="padding:8px;">
+            <div class="empty-state"><div class="empty-icon">⟳</div><div class="empty-text">Loading...</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">📌 How to Add a Check</div></div>
+          <div class="card-body">
+            <p style="font-size:12px;color:var(--text-dim);line-height:1.7;margin-bottom:12px;">
+              Implement the <code style="background:var(--surface2);padding:1px 5px;border-radius:3px;font-family:'DM Mono',monospace;color:var(--accent);">EligibilityCheck</code> interface and annotate with <code style="background:var(--surface2);padding:1px 5px;border-radius:3px;font-family:'DM Mono',monospace;color:var(--green);">@Component</code>. The engine auto-discovers it at startup.
+            </p>
+            <div class="code-view" style="font-size:11px;">@Component
+class AgeVerificationCheck
+    implements EligibilityCheck {
+
+  @Override
+  public String getCheckId() {
+    return "AGE_VERIFIED";
+  }
+
+  @Override
+  public CheckResult execute(
+      WorkflowContext ctx,
+      Map&lt;String,Object&gt; params) {
+
+    int minAge = (int) params
+        .getOrDefault("min_age", 18);
+    int age = (int) ctx
+        .getEntityData().get("age");
+
+    return CheckResult.builder()
+      .status(age >= minAge
+        ? PASS : FAIL)
+      .reason("Age check")
+      .build();
+  }
+}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ TRIGGER ═══ -->
+    <div class="section" id="section-trigger">
+      <div style="margin-bottom:16px;">
+        <div class="page-title">Trigger Workflow</div>
+        <div class="page-sub">Start a new workflow instance for testing</div>
+      </div>
+      <div class="grid-2" style="align-items:start;">
+        <div class="card">
+          <div class="card-head"><div class="card-title">▶ New Workflow Instance</div></div>
+          <div class="card-body">
+            <div class="form-group">
+              <label class="form-label">Workflow Type</label>
+              <select class="form-select" id="trig-type" onchange="updateTriggerTemplate()">
+                <option value="LOAN_APPLICATION">Loan Application</option>
+                <option value="WIRE_TRANSFER">Wire Transfer</option>
+                <option value="ACCOUNT_OPENING">Account Opening</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Entity ID</label>
+              <div style="display:flex;gap:8px;">
+                <input class="form-input" id="trig-entity-id" placeholder="cust-123456" style="flex:1;">
+                <button class="btn btn-ghost btn-sm" onclick="randomEntityId()">🎲</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Entity Type</label>
+              <select class="form-select" id="trig-entity-type">
+                <option>CUSTOMER</option>
+                <option>ACCOUNT</option>
+                <option>BUSINESS</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Input Data (JSON)</label>
+              <div class="json-editor">
+                <textarea class="form-textarea" id="trig-input" oninput="validateJson('trig-input','trig-json-status')"></textarea>
+                <div class="json-status" id="trig-json-status"></div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Requested By</label>
+              <input class="form-input" id="trig-by" value="test-console">
+            </div>
+            <button class="btn btn-primary" onclick="triggerWorkflow()" id="trig-btn" style="width:100%;">
+              ▶ Start Workflow
+            </button>
+          </div>
+        </div>
+
+        <!-- Result panel -->
+        <div class="card" id="trig-result-card" style="display:none;">
+          <div class="card-head">
+            <div class="card-title">✓ Instance Created</div>
+            <button class="btn btn-ghost btn-sm" onclick="watchInstance(document.getElementById('trig-result-id').textContent)">Watch →</button>
+          </div>
+          <div class="card-body">
+            <div style="margin-bottom:12px;">
+              <div style="font-size:10px;color:var(--text-muted);font-family:'DM Mono',monospace;margin-bottom:4px;">INSTANCE ID</div>
+              <div id="trig-result-id" style="font-family:'DM Mono',monospace;font-size:12px;color:var(--accent);"></div>
+            </div>
+            <div style="margin-bottom:12px;">
+              <div style="font-size:10px;color:var(--text-muted);font-family:'DM Mono',monospace;margin-bottom:4px;">STATUS</div>
+              <div id="trig-result-status"></div>
+            </div>
+            <div style="margin-bottom:16px;">
+              <div style="font-size:10px;color:var(--text-muted);font-family:'DM Mono',monospace;margin-bottom:4px;">PROGRESS</div>
+              <div class="progress-bar"><div class="progress-fill" id="trig-progress" style="width:10%"></div></div>
+            </div>
+            <div style="margin-bottom:8px;">
+              <div style="font-size:10px;color:var(--text-muted);font-family:'DM Mono',monospace;margin-bottom:6px;">LIVE LOG</div>
+              <div class="code-view" id="trig-live-log" style="max-height:220px;font-size:10px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ OVERRIDE ═══ -->
+    <div class="section" id="section-override">
+      <div style="margin-bottom:16px;">
+        <div class="page-title">Manual Override</div>
+        <div class="page-sub">Approve or reject PENDING_REVIEW workflow instances</div>
+      </div>
+
+      <div class="grid-2" style="align-items:start;">
+        <div class="card">
+          <div class="card-head"><div class="card-title">Pending Review Queue</div></div>
+          <div id="override-list" style="padding:8px;">
+            <div class="empty-state"><div class="empty-icon">✓</div><div class="empty-text">No pending reviews</div></div>
+          </div>
+          <div style="padding:10px 14px;border-top:1px solid var(--border);">
+            <button class="btn btn-ghost btn-sm" onclick="loadPendingReviews()" style="width:100%;">↺ Refresh</button>
+          </div>
+        </div>
+
+        <div class="card" id="override-detail" style="display:none;">
+          <div class="card-head">
+            <div class="card-title">Override Decision</div>
+          </div>
+          <div class="card-body">
+            <div style="margin-bottom:14px;">
+              <div style="font-size:10px;color:var(--text-muted);font-family:'DM Mono',monospace;margin-bottom:4px;">INSTANCE</div>
+              <div id="ov-instance-id" style="font-family:'DM Mono',monospace;font-size:11px;color:var(--accent);"></div>
+            </div>
+            <div style="margin-bottom:14px;">
+              <div style="font-size:10px;color:var(--text-muted);font-family:'DM Mono',monospace;margin-bottom:6px;">ELIGIBILITY RESULTS</div>
+              <div id="ov-elig-results"></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Reason</label>
+              <textarea class="form-textarea" id="ov-reason" style="min-height:60px;" placeholder="Override reason..."></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Reviewed By</label>
+              <input class="form-input" id="ov-reviewer" value="test-console">
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-success" onclick="submitOverride('APPROVE')" style="flex:1;">✓ Approve</button>
+              <button class="btn btn-danger" onclick="submitOverride('REJECT')" style="flex:1;">✗ Reject</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ RAW API ═══ -->
+    <div class="section" id="section-rawapi">
+      <div style="margin-bottom:16px;">
+        <div class="page-title">Raw API Console</div>
+        <div class="page-sub">Make direct API calls to the workflow engine</div>
+      </div>
+      <div class="grid-2" style="align-items:start;">
+        <div class="card">
+          <div class="card-head"><div class="card-title">Request</div></div>
+          <div class="card-body">
+            <div class="form-group">
+              <label class="form-label">Method</label>
+              <div style="display:flex;gap:8px;">
+                <select class="form-select" id="raw-method" style="width:100px;">
+                  <option>GET</option>
+                  <option selected>POST</option>
+                  <option>PUT</option>
+                  <option>DELETE</option>
+                </select>
+                <input class="form-input" id="raw-path" placeholder="/workflows/LOAN_APPLICATION/start" style="flex:1;">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Body (JSON)</label>
+              <div class="json-editor">
+                <textarea class="form-textarea" id="raw-body" oninput="validateJson('raw-body','raw-json-status')" style="min-height:160px;"></textarea>
+                <div class="json-status" id="raw-json-status"></div>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-primary" onclick="sendRawRequest()" style="flex:1;">Send Request</button>
+              <button class="btn btn-ghost btn-sm" onclick="clearRaw()">Clear</button>
+            </div>
+
+            <!-- Quick presets -->
+            <div style="margin-top:14px;">
+              <div style="font-size:10px;color:var(--text-muted);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Quick Presets</div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                <button class="btn btn-ghost btn-sm" onclick="applyPreset('listInstances')">List Instances</button>
+                <button class="btn btn-ghost btn-sm" onclick="applyPreset('listDefs')">Definitions</button>
+                <button class="btn btn-ghost btn-sm" onclick="applyPreset('checkRegistry')">Check Registry</button>
+                <button class="btn btn-ghost btn-sm" onclick="applyPreset('dashboard')">Dashboard Stats</button>
+                <button class="btn btn-ghost btn-sm" onclick="applyPreset('startLoan')">Start Loan</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Response</div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span id="raw-status-badge" style="font-family:'DM Mono',monospace;font-size:11px;"></span>
+              <span id="raw-duration" style="font-family:'DM Mono',monospace;font-size:10px;color:var(--text-muted);"></span>
+            </div>
+          </div>
+          <div style="padding:14px;">
+            <div class="code-view" id="raw-response" style="min-height:300px;">// Response will appear here</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<!-- MODALS -->
+
+<!-- Instance Detail Modal -->
+<div class="modal-overlay" id="modal-instance">
+  <div class="modal" style="width:780px;">
+    <div class="modal-head">
+      <div class="modal-title" id="modal-inst-title">Instance Detail</div>
+      <button class="modal-close" onclick="closeModal('modal-instance')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="inline-tabs">
+        <button class="inline-tab active" onclick="switchModalTab('inst-overview')">Overview</button>
+        <button class="inline-tab" onclick="switchModalTab('inst-eligibility')">Eligibility</button>
+        <button class="inline-tab" onclick="switchModalTab('inst-audit')">Audit Trail</button>
+        <button class="inline-tab" onclick="switchModalTab('inst-context')">Context</button>
+      </div>
+
+      <div id="inst-overview">
+        <div class="grid-2" style="margin-bottom:14px;">
+          <div>
+            <div style="font-size:10px;color:var(--text-muted);font-family:'DM Mono',monospace;margin-bottom:4px;">INSTANCE ID</div>
+            <div id="di-id" style="font-family:'DM Mono',monospace;font-size:11px;color:var(--accent);"></div>
+          </div>
+          <div>
+            <div style="font-size:10px;color:var(--text-muted);font-family:'DM Mono',monospace;margin-bottom:4px;">STATUS</div>
+            <div id="di-status"></div>
+          </div>
+          <div>
+            <div style="font-size:10px;color:var(--text-muted);font-family:'DM Mono',monospace;margin-bottom:4px;">WORKFLOW TYPE</div>
+            <div id="di-type" style="font-size:13px;"></div>
+          </div>
+          <div>
+            <div style="font-size:10px;color:var(--text-muted);font-family:'DM Mono',monospace;margin-bottom:4px;">ENTITY</div>
+            <div id="di-entity" style="font-size:13px;"></div>
+          </div>
+          <div>
+            <div style="font-size:10px;color:var(--text-muted);font-family:'DM Mono',monospace;margin-bottom:4px;">CURRENT STEP</div>
+            <div id="di-step" style="font-family:'DM Mono',monospace;font-size:11px;color:var(--amber);"></div>
+          </div>
+          <div>
+            <div style="font-size:10px;color:var(--text-muted);font-family:'DM Mono',monospace;margin-bottom:4px;">CREATED</div>
+            <div id="di-created" style="font-family:'DM Mono',monospace;font-size:11px;"></div>
+          </div>
+        </div>
+        <div id="di-error-row" style="display:none;margin-bottom:12px;">
+          <div style="font-size:10px;color:var(--red);font-family:'DM Mono',monospace;margin-bottom:4px;">ERROR</div>
+          <div id="di-error" style="font-size:12px;color:var(--red);background:var(--red-dim);padding:8px 10px;border-radius:6px;border:1px solid rgba(239,68,68,0.2);"></div>
+        </div>
+        <div>
+          <div style="font-size:10px;color:var(--text-muted);font-family:'DM Mono',monospace;margin-bottom:6px;">PROGRESS</div>
+          <div class="progress-bar"><div class="progress-fill" id="di-progress"></div></div>
+        </div>
+      </div>
+
+      <div id="inst-eligibility" style="display:none;">
+        <div id="di-elig-content">
+          <div class="empty-state"><div class="empty-icon">✓</div><div class="empty-text">No eligibility results yet</div></div>
+        </div>
+      </div>
+
+      <div id="inst-audit" style="display:none;">
+        <div class="timeline" id="di-audit-timeline">
+          <div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">Loading audit trail...</div></div>
+        </div>
+      </div>
+
+      <div id="inst-context" style="display:none;">
+        <div class="code-view" id="di-context-json" style="max-height:360px;"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal('modal-instance')">Close</button>
+      <button class="btn btn-ghost" onclick="refreshInstanceModal()" id="modal-refresh-btn">↺ Refresh</button>
+    </div>
+  </div>
+</div>
+
+<!-- Definition Editor Modal -->
+<div class="modal-overlay" id="modal-def-editor">
+  <div class="modal" style="width:700px;">
+    <div class="modal-head">
+      <div class="modal-title" id="def-editor-title">Workflow Definition</div>
+      <button class="modal-close" onclick="closeModal('modal-def-editor')">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:12px;color:var(--text-muted);margin-bottom:14px;">
+        Edit the workflow definition JSON. This will be saved to MongoDB and take effect immediately for new instances.
+      </p>
+      <div class="json-editor">
+        <textarea class="form-textarea" id="def-editor-json" oninput="validateJson('def-editor-json','def-json-status')" style="min-height:400px;font-size:11px;"></textarea>
+        <div class="json-status" id="def-json-status"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal('modal-def-editor')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveDef()">Save Definition</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="modal-settings">
+  <div class="modal" style="width:440px;">
+    <div class="modal-head">
+      <div class="modal-title">Settings</div>
+      <button class="modal-close" onclick="closeModal('modal-settings')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">API Base URL</label>
+        <input class="form-input" id="settings-api-url" placeholder="http://localhost:8080/api">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Poll Interval (seconds)</label>
+        <input class="form-input" id="settings-poll" type="number" min="1" max="60" value="5">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal('modal-settings')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveSettings()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+// ════════════════════════════════════════════════════════════════════════════
+// CONFIG & STATE
+// ════════════════════════════════════════════════════════════════════════════
+let API_BASE = localStorage.getItem('ff_api_url') || 'http://localhost:8080/api';
+let POLL_INTERVAL = parseInt(localStorage.getItem('ff_poll') || '5') * 1000;
+let pollTimer = null;
+let currentPage = 0;
+let currentInstanceId = null;
+let selectedDefId = null;
+let overrideInstanceId = null;
+
+// ════════════════════════════════════════════════════════════════════════════
+// NAVIGATION
+// ════════════════════════════════════════════════════════════════════════════
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('section-' + id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.textContent.toLowerCase().includes(id.replace(/([A-Z])/g, ' $1').toLowerCase().trim())) {
+      n.classList.add('active');
+    }
+  });
+
+  // Section-specific loads
+  if (id === 'dashboard') loadDashboard();
+  if (id === 'instances') loadInstances();
+  if (id === 'definitions') loadDefinitions();
+  if (id === 'checks') loadChecks();
+  if (id === 'override') loadPendingReviews();
+  if (id === 'trigger') updateTriggerTemplate();
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// API HELPERS
+// ════════════════════════════════════════════════════════════════════════════
+async function api(method, path, body) {
+  const opts = {
+    method,
+    headers: { 'Content-Type': 'application/json' }
+  };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(API_BASE + path, opts);
+  const text = await res.text();
+  let data;
+  try { data = JSON.parse(text); } catch { data = text; }
+  return { status: res.status, ok: res.ok, data };
+}
+
+async function checkApiHealth() {
+  try {
+    const r = await api('GET', '/actuator/health');
+    const dot = document.getElementById('apiDot');
+    if (r.ok) {
+      dot.classList.remove('offline');
+      toast('API is online', 'success');
+    } else {
+      dot.classList.add('offline');
+      toast('API unreachable', 'error');
+    }
+  } catch {
+    document.getElementById('apiDot').classList.add('offline');
+    toast('API unreachable — check URL in Settings', 'error');
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// DASHBOARD
+// ════════════════════════════════════════════════════════════════════════════
+async function loadDashboard() {
+  try {
+    // Load recent instances
+    const r = await api('GET', '/workflows?size=8');
+    if (r.ok) {
+      const instances = r.data.content || [];
+      const tbody = document.getElementById('dash-instances-body');
+
+      let approved=0, rejected=0, pending=0, active=0;
+
+      tbody.innerHTML = instances.map(i => {
+        if (i.status === 'APPROVED') approved++;
+        if (i.status === 'REJECTED') rejected++;
+        if (i.status === 'PENDING_REVIEW') pending++;
+        if (['INITIATED','CHECKING_ELIGIBILITY','ELIGIBLE','PROCESSING','AWAITING_ASYNC'].includes(i.status)) active++;
+        return `<tr onclick="openInstanceModal('${i.id}')">
+          <td style="font-family:'DM Mono',monospace;font-size:10px;color:var(--accent);">${i.id.substring(0,12)}…</td>
+          <td style="font-size:11px;">${i.workflowType}</td>
+          <td><span class="badge badge-${i.status}">${i.status}</span></td>
+          <td style="font-size:11px;font-family:'DM Mono',monospace;">${i.entityId || '—'}</td>
+          <td style="font-size:10px;color:var(--text-muted);">${timeAgo(i.createdAt)}</td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px;">No instances yet</td></tr>';
+
+      const total = r.data.totalElements || 0;
+      document.getElementById('m-total').textContent = total;
+      document.getElementById('m-total-sub').textContent = `${total} total instances`;
+      document.getElementById('m-approved').textContent = approved;
+      document.getElementById('m-rejected').textContent = rejected;
+      document.getElementById('m-pending').textContent = pending;
+      document.getElementById('m-active').textContent = active;
+
+      // Update pending badge
+      const pb = document.getElementById('pendingBadge');
+      if (pending > 0) { pb.style.display=''; pb.textContent = pending; } else pb.style.display='none';
+
+      // Load pending reviews
+      await loadDashPending();
+    }
+  } catch(e) { console.error('Dashboard error', e); }
+}
+
+async function loadDashPending() {
+  try {
+    const r = await api('GET', '/workflows?status=PENDING_REVIEW&size=20');
+    const items = r.ok ? (r.data.content || []) : [];
+    const container = document.getElementById('pending-list');
+    const chip = document.getElementById('pending-count-chip');
+
+    chip.textContent = items.length + ' pending';
+    chip.className = 'badge badge-' + (items.length ? 'PENDING_REVIEW' : 'APPROVED');
+
+    if (!items.length) {
+      container.innerHTML = '<div class="empty-state"><div class="empty-icon">✓</div><div class="empty-text">No pending reviews</div></div>';
+      return;
+    }
+
+    container.innerHTML = items.map(i => `
+      <div class="check-item" onclick="openInstanceModal('${i.id}')">
+        <div class="check-item-icon">⏳</div>
+        <div style="flex:1;">
+          <div class="check-item-name">${i.workflowType}</div>
+          <div class="check-item-id">${i.id}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+          <span style="font-size:10px;color:var(--text-muted);">${timeAgo(i.createdAt)}</span>
+          <button class="btn btn-success btn-sm" onclick="event.stopPropagation();quickApprove('${i.id}')">Approve</button>
+        </div>
+      </div>
+    `).join('');
+  } catch(e) { console.error(e); }
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// INSTANCES
+// ════════════════════════════════════════════════════════════════════════════
+async function loadInstances() {
+  const type = document.getElementById('filter-type').value;
+  const status = document.getElementById('filter-status').value;
+  let path = `/workflows?page=${currentPage}&size=15`;
+  if (type) path += `&type=${type}`;
+  if (status) path += `&status=${status}`;
+
+  try {
+    const r = await api('GET', path);
+    if (!r.ok) { toast('Failed to load instances', 'error'); return; }
+
+    const { content, totalElements, totalPages, number } = r.data;
+    const tbody = document.getElementById('instances-body');
+
+    tbody.innerHTML = (content || []).map(i => `
+      <tr onclick="openInstanceModal('${i.id}')">
+        <td style="font-family:'DM Mono',monospace;font-size:10px;color:var(--accent);">${i.id.substring(0,14)}…</td>
+        <td style="font-size:11px;">${i.workflowType}</td>
+        <td><span class="badge badge-${i.status}">${i.status}</span></td>
+        <td style="font-size:11px;font-family:'DM Mono',monospace;">${i.entityId || '—'}</td>
+        <td style="font-size:11px;color:var(--amber);font-family:'DM Mono',monospace;">${i.currentStep || '—'}</td>
+        <td style="font-size:10px;color:var(--text-muted);">${formatDate(i.createdAt)}</td>
+        <td style="font-size:10px;color:var(--text-muted);">${duration(i.createdAt, i.completedAt)}</td>
+        <td>
+          <div style="display:flex;gap:4px;">
+            <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();openInstanceModal('${i.id}')">View</button>
+            ${i.status === 'PENDING_REVIEW' ? `<button class="btn btn-success btn-sm" onclick="event.stopPropagation();openOverrideFor('${i.id}')">Review</button>` : ''}
+            ${!['APPROVED','REJECTED','CANCELLED','FAILED'].includes(i.status) ? `<button class="btn btn-danger btn-sm" onclick="event.stopPropagation();cancelInstance('${i.id}')">Cancel</button>` : ''}
+          </div>
+        </td>
+      </tr>
+    `).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:24px;">No instances found</td></tr>';
+
+    document.getElementById('instances-count').textContent = `${totalElements} total`;
+    document.getElementById('page-indicator').textContent = `Page ${number + 1} of ${totalPages || 1}`;
+    document.getElementById('prev-btn').disabled = currentPage === 0;
+    document.getElementById('next-btn').disabled = currentPage >= (totalPages - 1);
+  } catch(e) { console.error(e); toast('Error loading instances', 'error'); }
+}
+
+function changePage(dir) {
+  currentPage = Math.max(0, currentPage + dir);
+  loadInstances();
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// INSTANCE MODAL
+// ════════════════════════════════════════════════════════════════════════════
+async function openInstanceModal(id) {
+  currentInstanceId = id;
+  openModal('modal-instance');
+  switchModalTab('inst-overview');
+  document.getElementById('modal-inst-title').textContent = id.substring(0, 20) + '…';
+  await refreshInstanceModal();
+}
+
+async function refreshInstanceModal() {
+  if (!currentInstanceId) return;
+  try {
+    const [instR, auditR] = await Promise.all([
+      api('GET', `/workflows/${currentInstanceId}`),
+      api('GET', `/workflows/${currentInstanceId}/audit`)
+    ]);
+
+    if (!instR.ok) { toast('Instance not found', 'error'); return; }
+    const i = instR.data;
+
+    // Overview
+    document.getElementById('di-id').textContent = i.id;
+    document.getElementById('di-status').innerHTML = `<span class="badge badge-${i.status}">${i.status}</span>`;
+    document.getElementById('di-type').textContent = i.workflowType;
+    document.getElementById('di-entity').textContent = `${i.entityId} (${i.entityType})`;
+    document.getElementById('di-step').textContent = i.currentStep || '—';
+    document.getElementById('di-created').textContent = formatDate(i.createdAt);
+    document.getElementById('di-progress').style.width = statusProgress(i.status) + '%';
+
+    if (i.errorMessage) {
+      document.getElementById('di-error-row').style.display = '';
+      document.getElementById('di-error').textContent = i.errorMessage;
+    } else {
+      document.getElementById('di-error-row').style.display = 'none';
+    }
+
+    // Eligibility
+    if (i.eligibilityResultsJson) {
+      try {
+        const elig = JSON.parse(i.eligibilityResultsJson);
+        const outcomes = elig.outcomes || [];
+        document.getElementById('di-elig-content').innerHTML = outcomes.length
+          ? outcomes.map(o => `
+            <div class="check-item" style="cursor:default;">
+              <div class="check-item-icon">${o.status === 'PASS' ? '✓' : o.status === 'FAIL' ? '✗' : '⏳'}</div>
+              <div style="flex:1;">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <div class="check-item-name">${o.checkId}</div>
+                  <span class="badge badge-${o.status}">${o.status}</span>
+                </div>
+                <div class="check-item-id">${o.reason || ''}</div>
+              </div>
+              <div style="font-size:10px;color:var(--text-muted);">${o.durationMs ? o.durationMs+'ms' : ''}</div>
+            </div>
+          `).join('')
+          : '<div class="empty-state"><div class="empty-text">No checks run yet</div></div>';
+      } catch { document.getElementById('di-elig-content').innerHTML = `<div class="code-view">${i.eligibilityResultsJson}</div>`; }
+    }
+
+    // Audit timeline
+    if (auditR.ok && Array.isArray(auditR.data)) {
+      const events = auditR.data;
+      document.getElementById('di-audit-timeline').innerHTML = events.length
+        ? events.map(e => `
+          <div class="tl-item" style="--dot:${eventColor(e.eventType)};">
+            <div class="tl-time">${formatDate(e.createdAt)}</div>
+            <div class="tl-event">${e.eventType.replace(/_/g,' ')} ${e.fromStatus && e.toStatus ? `<span style="color:var(--text-muted);">${e.fromStatus} → ${e.toStatus}</span>` : ''}</div>
+            <div class="tl-detail">${e.description || ''} ${e.stepId ? `· step: ${e.stepId}` : ''} ${e.durationMs ? `· ${e.durationMs}ms` : ''}</div>
+          </div>
+        `).join('')
+        : '<div class="empty-state"><div class="empty-text">No audit events</div></div>';
+    }
+
+    // Context JSON
+    document.getElementById('di-context-json').textContent =
+      i.contextJson ? JSON.stringify(JSON.parse(i.contextJson), null, 2) : '{}';
+
+  } catch(e) { console.error(e); toast('Error loading instance', 'error'); }
+}
+
+function statusProgress(status) {
+  const map = {
+    INITIATED:20, CHECKING_ELIGIBILITY:35, ELIGIBLE:50, PENDING_REVIEW:45,
+    PROCESSING:70, AWAITING_ASYNC:65, APPROVED:100, REJECTED:100, CANCELLED:100, FAILED:100
+  };
+  return map[status] || 10;
+}
+
+function eventColor(type) {
+  if (type.includes('PASS') || type.includes('COMPLETE') || type.includes('APPROVED')) return 'var(--green)';
+  if (type.includes('FAIL') || type.includes('ERROR')) return 'var(--red)';
+  if (type.includes('PENDING') || type.includes('ASYNC')) return 'var(--amber)';
+  return 'var(--accent)';
+}
+
+function switchModalTab(id) {
+  document.querySelectorAll('.inline-tab').forEach((t,i) => {
+    const tabs=['inst-overview','inst-eligibility','inst-audit','inst-context'];
+    t.classList.toggle('active', tabs[i] === id);
+  });
+  ['inst-overview','inst-eligibility','inst-audit','inst-context'].forEach(t => {
+    document.getElementById(t).style.display = t === id ? '' : 'none';
+  });
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// DEFINITIONS
+// ════════════════════════════════════════════════════════════════════════════
+async function loadDefinitions() {
+  const r = await api('GET', '/workflows/definitions');
+  const list = document.getElementById('def-list');
+  if (!r.ok || !r.data.length) {
+    list.innerHTML = '<div class="empty-state"><div class="empty-icon">📄</div><div class="empty-text">No active definitions</div></div>';
+    return;
+  }
+  list.innerHTML = r.data.map(d => `
+    <div class="check-item" onclick="selectDef('${d.id}', ${JSON.stringify(d).replace(/"/g,'&quot;')})">
+      <div class="check-item-icon">📄</div>
+      <div style="flex:1;">
+        <div class="check-item-name">${d.workflowType}</div>
+        <div class="check-item-id">v${d.version} · ${d.description || ''}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+        <span class="badge badge-APPROVED" style="font-size:9px;">active</span>
+        <span style="font-size:10px;color:var(--text-muted);">${(d.eligibility?.checks||[]).length} checks · ${(d.processes||[]).length} steps</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function selectDef(id, def) {
+  selectedDefId = id;
+  document.getElementById('def-detail-card').style.display = '';
+  document.getElementById('def-detail-title').textContent = def.workflowType;
+  const body = document.getElementById('def-detail-body');
+
+  const checks = def.eligibility?.checks || [];
+  const steps = def.processes || [];
+
+  body.innerHTML = `
+    <div style="margin-bottom:14px;">
+      <div style="font-size:10px;color:var(--text-muted);font-family:'DM Mono',monospace;margin-bottom:8px;text-transform:uppercase;letter-spacing:1px;">Eligibility Checks (${checks.length})</div>
+      ${checks.map((c,i) => `
+        <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);">
+          <span style="color:var(--accent);font-family:'DM Mono',monospace;font-size:10px;">${i+1}.</span>
+          <span style="font-size:12px;">${c.checkId}</span>
+          <span class="badge badge-${c.overridePolicy === 'HARD' ? 'REJECTED' : 'PENDING_REVIEW'}" style="font-size:9px;">${c.overridePolicy}</span>
+          ${c.params && Object.keys(c.params).length ? `<span style="font-size:10px;color:var(--text-muted);">${JSON.stringify(c.params)}</span>` : ''}
+        </div>
+      `).join('')}
+    </div>
+    <div>
+      <div style="font-size:10px;color:var(--text-muted);font-family:'DM Mono',monospace;margin-bottom:8px;text-transform:uppercase;letter-spacing:1px;">Process Steps (${steps.length})</div>
+      <div class="step-flow">
+        ${steps.map((s,i) => `
+          <div class="step-chip ${s.type === 'RABBITMQ' ? 'async' : ''}">
+            <div style="font-size:9px;color:${s.type==='RABBITMQ'?'var(--amber)':'var(--green)'};">${s.type}</div>
+            ${s.id}
+          </div>
+          ${i < steps.length-1 ? '<span class="step-arrow">→</span>' : ''}
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function editSelectedDef() {
+  if (!selectedDefId) return;
+  const r = api('GET', `/workflows/definitions/${selectedDefId}`).then(r => {
+    if (r.ok) openDefEditor(r.data);
+  });
+}
+
+function openDefEditor(def) {
+  const template = def || {
+    workflowType: "NEW_WORKFLOW",
+    version: "1.0.0",
+    description: "New workflow description",
+    active: true,
+    eligibility: { mode: "sequential", checks: [] },
+    processes: [],
+    statusTransitions: { initial: "INITIATED", terminal: ["APPROVED","REJECTED","CANCELLED"] }
+  };
+  document.getElementById('def-editor-json').value = JSON.stringify(template, null, 2);
+  validateJson('def-editor-json','def-json-status');
+  document.getElementById('def-editor-title').textContent = def ? `Edit: ${def.workflowType}` : 'New Definition';
+  openModal('modal-def-editor');
+}
+
+async function saveDef() {
+  const json = document.getElementById('def-editor-json').value;
+  try {
+    const def = JSON.parse(json);
+    const r = await api('POST', '/workflows/definitions', def);
+    if (r.ok) {
+      toast('Definition saved successfully', 'success');
+      closeModal('modal-def-editor');
+      loadDefinitions();
+    } else {
+      toast('Save failed: ' + JSON.stringify(r.data), 'error');
+    }
+  } catch(e) {
+    toast('Invalid JSON: ' + e.message, 'error');
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// CHECKS
+// ════════════════════════════════════════════════════════════════════════════
+async function loadChecks() {
+  const r = await api('GET', '/workflows/checks/registry');
+  const list = document.getElementById('checks-list');
+  if (!r.ok) { list.innerHTML = '<div class="empty-state"><div class="empty-text">Failed to load</div></div>'; return; }
+
+  document.getElementById('checks-count').textContent = r.data.length + ' registered';
+  list.innerHTML = r.data.map(c => `
+    <div class="check-item" style="cursor:default;">
+      <div class="check-item-icon">✓</div>
+      <div style="flex:1;">
+        <div class="check-item-name">${c.name}</div>
+        <div class="check-item-id">${c.checkId}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+        <span style="font-family:'DM Mono',monospace;font-size:9px;color:var(--text-muted);">${c.class}</span>
+        <span class="badge ${c.cacheable ? 'badge-APPROVED' : 'badge-SKIPPED'}" style="font-size:9px;">
+          ${c.cacheable ? 'cacheable' : 'no-cache'}
+        </span>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// TRIGGER
+// ════════════════════════════════════════════════════════════════════════════
+const TEMPLATES = {
+  LOAN_APPLICATION: { kycStatus:"VERIFIED", creditScore:720, riskScore:0.25, balance:50000 },
+  WIRE_TRANSFER: { balance:25000, riskScore:0.15, amount:5000 },
+  ACCOUNT_OPENING: { kycStatus:"VERIFIED", age:30, countryCode:"US" }
+};
+
+function updateTriggerTemplate() {
+  const type = document.getElementById('trig-type').value;
+  document.getElementById('trig-input').value = JSON.stringify(TEMPLATES[type] || {}, null, 2);
+  validateJson('trig-input','trig-json-status');
+}
+
+function randomEntityId() {
+  document.getElementById('trig-entity-id').value = 'cust-' + Math.random().toString(36).substring(2,10);
+}
+
+async function triggerWorkflow() {
+  const type = document.getElementById('trig-type').value;
+  const entityId = document.getElementById('trig-entity-id').value;
+  const entityType = document.getElementById('trig-entity-type').value;
+  const inputJson = document.getElementById('trig-input').value;
+  const requestedBy = document.getElementById('trig-by').value;
+
+  if (!entityId) { toast('Entity ID is required', 'error'); return; }
+
+  let inputData = {};
+  try { inputData = JSON.parse(inputJson); } catch { toast('Invalid input JSON', 'error'); return; }
+
+  const btn = document.getElementById('trig-btn');
+  btn.disabled = true;
+  btn.textContent = '⟳ Starting...';
+
+  const r = await api('POST', `/workflows/${type}/start`, {
+    workflowType: type, entityId, entityType, inputData, requestedBy
+  });
+
+  btn.disabled = false;
+  btn.textContent = '▶ Start Workflow';
+
+  if (r.ok) {
+    const instance = r.data;
+    document.getElementById('trig-result-card').style.display = '';
+    document.getElementById('trig-result-id').textContent = instance.id;
+    document.getElementById('trig-result-status').innerHTML = `<span class="badge badge-${instance.status}">${instance.status}</span>`;
+    document.getElementById('trig-progress').style.width = statusProgress(instance.status) + '%';
+    document.getElementById('trig-live-log').textContent = `[${new Date().toISOString()}] Workflow started: ${instance.id}\n[${new Date().toISOString()}] Type: ${type} Entity: ${entityId}\n`;
+    toast('Workflow started: ' + instance.id.substring(0,12) + '…', 'success');
+    pollInstance(instance.id);
+  } else {
+    toast('Failed to start: ' + JSON.stringify(r.data), 'error');
+  }
+}
+
+async function pollInstance(id) {
+  const MAX = 30;
+  let count = 0;
+  const log = document.getElementById('trig-live-log');
+  const timer = setInterval(async () => {
+    count++;
+    if (count > MAX) { clearInterval(timer); return; }
+    try {
+      const r = await api('GET', `/workflows/${id}`);
+      if (!r.ok) return;
+      const inst = r.data;
+      document.getElementById('trig-result-status').innerHTML = `<span class="badge badge-${inst.status}">${inst.status}</span>`;
+      document.getElementById('trig-progress').style.width = statusProgress(inst.status) + '%';
+      log.textContent += `[${new Date().toISOString()}] Status: ${inst.status}${inst.currentStep ? ' · Step: '+inst.currentStep : ''}\n`;
+      log.scrollTop = log.scrollHeight;
+
+      if (['APPROVED','REJECTED','CANCELLED','FAILED'].includes(inst.status)) {
+        clearInterval(timer);
+        log.textContent += `[${new Date().toISOString()}] ✓ Workflow complete: ${inst.status}\n`;
+        toast(`Workflow ${inst.status.toLowerCase()}`, inst.status === 'APPROVED' ? 'success' : 'error');
+      }
+    } catch {}
+  }, 2000);
+}
+
+function watchInstance(id) {
+  showSection('auditlog');
+  document.getElementById('audit-instance-id').value = id;
+  loadAuditTrail();
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// AUDIT LOG
+// ════════════════════════════════════════════════════════════════════════════
+async function loadAuditTrail() {
+  const id = document.getElementById('audit-instance-id').value.trim();
+  if (!id) return;
+
+  const [instR, auditR] = await Promise.all([
+    api('GET', `/workflows/${id}`),
+    api('GET', `/workflows/${id}/audit`)
+  ]);
+
+  if (!instR.ok) { toast('Instance not found', 'error'); return; }
+  const inst = instR.data;
+
+  document.getElementById('audit-instance-summary').innerHTML = `
+    <div style="padding:10px;background:var(--surface2);border-radius:8px;border:1px solid var(--border);">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+        <span style="font-size:12px;font-weight:500;">${inst.workflowType}</span>
+        <span class="badge badge-${inst.status}">${inst.status}</span>
+      </div>
+      <div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--text-muted);">
+        Entity: ${inst.entityId} · Created: ${formatDate(inst.createdAt)}
+      </div>
+    </div>
+  `;
+
+  const timeline = document.getElementById('audit-timeline');
+  const events = auditR.ok ? (auditR.data || []) : [];
+  document.getElementById('audit-count').textContent = events.length + ' events';
+
+  timeline.innerHTML = events.length
+    ? events.map(e => `
+      <div class="tl-item" style="--dot:${eventColor(e.eventType)};">
+        <div class="tl-time">${formatDate(e.createdAt)}</div>
+        <div class="tl-event">${e.eventType.replace(/_/g,' ')} ${e.fromStatus && e.toStatus ? `· <span style="color:var(--text-muted);font-size:11px;">${e.fromStatus} → ${e.toStatus}</span>` : ''}</div>
+        <div class="tl-detail">${e.description || ''} ${e.stepId ? `· step: ${e.stepId}` : ''} ${e.actor ? `· by: ${e.actor}` : ''}</div>
+      </div>
+    `).join('')
+    : '<div class="empty-state"><div class="empty-text">No audit events</div></div>';
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// OVERRIDE
+// ════════════════════════════════════════════════════════════════════════════
+async function loadPendingReviews() {
+  const r = await api('GET', '/workflows?status=PENDING_REVIEW&size=50');
+  const list = document.getElementById('override-list');
+  const items = r.ok ? (r.data.content || []) : [];
+
+  list.innerHTML = items.length
+    ? items.map(i => `
+      <div class="check-item" onclick="openOverrideFor('${i.id}')">
+        <div class="check-item-icon">⏳</div>
+        <div style="flex:1;">
+          <div class="check-item-name">${i.workflowType}</div>
+          <div class="check-item-id">${i.id} · ${i.entityId}</div>
+        </div>
+        <span style="font-size:10px;color:var(--text-muted);">${timeAgo(i.createdAt)}</span>
+      </div>
+    `).join('')
+    : '<div class="empty-state"><div class="empty-icon">✓</div><div class="empty-text">No pending reviews</div></div>';
+}
+
+async function openOverrideFor(id) {
+  overrideInstanceId = id;
+  const r = await api('GET', `/workflows/${id}`);
+  if (!r.ok) { toast('Instance not found', 'error'); return; }
+  const inst = r.data;
+
+  document.getElementById('override-detail').style.display = '';
+  document.getElementById('ov-instance-id').textContent = id;
+
+  if (inst.eligibilityResultsJson) {
+    try {
+      const elig = JSON.parse(inst.eligibilityResultsJson);
+      const outcomes = elig.outcomes || [];
+      document.getElementById('ov-elig-results').innerHTML = outcomes.map(o => `
+        <div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);">
+          <span class="badge badge-${o.status}" style="font-size:9px;">${o.status}</span>
+          <span style="font-size:12px;">${o.checkId}</span>
+          <span style="font-size:11px;color:var(--text-muted);">${o.reason || ''}</span>
+        </div>
+      `).join('');
+    } catch { document.getElementById('ov-elig-results').textContent = inst.eligibilityResultsJson; }
+  }
+}
+
+async function submitOverride(decision) {
+  if (!overrideInstanceId) return;
+  const reason = document.getElementById('ov-reason').value;
+  const reviewedBy = document.getElementById('ov-reviewer').value;
+
+  const r = await api('POST', `/workflows/${overrideInstanceId}/override`, { decision, reason, reviewedBy });
+  if (r.ok) {
+    toast(`Instance ${decision.toLowerCase()}d successfully`, 'success');
+    document.getElementById('override-detail').style.display = 'none';
+    overrideInstanceId = null;
+    loadPendingReviews();
+  } else {
+    toast('Override failed: ' + JSON.stringify(r.data), 'error');
+  }
+}
+
+async function quickApprove(id) {
+  const r = await api('POST', `/workflows/${id}/override`, { decision: 'APPROVE', reason: 'Quick approval from dashboard', reviewedBy: 'test-console' });
+  if (r.ok) { toast('Approved', 'success'); loadDashboard(); }
+  else toast('Failed to approve', 'error');
+}
+
+async function cancelInstance(id) {
+  if (!confirm('Cancel this workflow instance?')) return;
+  const r = await api('POST', `/workflows/${id}/cancel`);
+  if (r.ok) { toast('Instance cancelled', 'success'); loadInstances(); }
+  else toast('Cancel failed', 'error');
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// RAW API CONSOLE
+// ════════════════════════════════════════════════════════════════════════════
+const PRESETS = {
+  listInstances: { method:'GET', path:'/workflows?size=10', body:'' },
+  listDefs:      { method:'GET', path:'/workflows/definitions', body:'' },
+  checkRegistry: { method:'GET', path:'/workflows/checks/registry', body:'' },
+  dashboard:     { method:'GET', path:'/workflows/stats/dashboard', body:'' },
+  startLoan:     { method:'POST', path:'/workflows/LOAN_APPLICATION/start',
+    body: JSON.stringify({ entityId:'cust-test-001', entityType:'CUSTOMER', requestedBy:'console',
+      inputData:{ kycStatus:'VERIFIED', creditScore:720, riskScore:0.25, balance:50000 }}, null, 2) }
+};
+
+function applyPreset(name) {
+  const p = PRESETS[name];
+  document.getElementById('raw-method').value = p.method;
+  document.getElementById('raw-path').value = p.path;
+  document.getElementById('raw-body').value = p.body;
+  if (p.body) validateJson('raw-body','raw-json-status');
+}
+
+async function sendRawRequest() {
+  const method = document.getElementById('raw-method').value;
+  const path   = document.getElementById('raw-path').value;
+  const body   = document.getElementById('raw-body').value;
+
+  const start = Date.now();
+  document.getElementById('raw-response').textContent = 'Loading…';
+  document.getElementById('raw-status-badge').textContent = '';
+
+  try {
+    let bodyData = undefined;
+    if (body.trim()) bodyData = JSON.parse(body);
+    const r = await api(method, path, bodyData);
+    const dur = Date.now() - start;
+
+    document.getElementById('raw-status-badge').textContent = r.status;
+    document.getElementById('raw-status-badge').style.color = r.ok ? 'var(--green)' : 'var(--red)';
+    document.getElementById('raw-duration').textContent = dur + 'ms';
+    document.getElementById('raw-response').textContent =
+      typeof r.data === 'string' ? r.data : JSON.stringify(r.data, null, 2);
+  } catch(e) {
+    document.getElementById('raw-response').textContent = 'Error: ' + e.message;
+  }
+}
+
+function clearRaw() {
+  document.getElementById('raw-body').value = '';
+  document.getElementById('raw-response').textContent = '// Response will appear here';
+  document.getElementById('raw-status-badge').textContent = '';
+  document.getElementById('raw-duration').textContent = '';
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// SETTINGS
+// ════════════════════════════════════════════════════════════════════════════
+function showSettings() {
+  document.getElementById('settings-api-url').value = API_BASE;
+  document.getElementById('settings-poll').value = POLL_INTERVAL / 1000;
+  openModal('modal-settings');
+}
+
+function saveSettings() {
+  API_BASE = document.getElementById('settings-api-url').value.replace(/\/$/, '');
+  POLL_INTERVAL = parseInt(document.getElementById('settings-poll').value) * 1000;
+  localStorage.setItem('ff_api_url', API_BASE);
+  localStorage.setItem('ff_poll', POLL_INTERVAL / 1000);
+  document.getElementById('apiUrlDisplay').textContent = API_BASE;
+  closeModal('modal-settings');
+  toast('Settings saved', 'success');
+  startPolling();
+  checkApiHealth();
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// MODALS
+// ════════════════════════════════════════════════════════════════════════════
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// Close on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) overlay.classList.remove('open');
+  });
+});
+
+// ════════════════════════════════════════════════════════════════════════════
+// UTILITIES
+// ════════════════════════════════════════════════════════════════════════════
+function validateJson(inputId, statusId) {
+  const el = document.getElementById(inputId);
+  const st = document.getElementById(statusId);
+  const val = el.value.trim();
+  if (!val) { el.className = el.className.replace(/json-valid|json-invalid/g,'').trim(); st.textContent = ''; return; }
+  try {
+    JSON.parse(val);
+    el.classList.remove('json-invalid'); el.classList.add('json-valid');
+    st.textContent = '✓ valid'; st.className = 'json-status ok';
+  } catch(e) {
+    el.classList.remove('json-valid'); el.classList.add('json-invalid');
+    st.textContent = '✗ ' + e.message.substring(0,40); st.className = 'json-status err';
+  }
+}
+
+function toast(msg, type = 'info') {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  const icon = type === 'success' ? '✓' : type === 'error' ? '✗' : 'ℹ';
+  t.innerHTML = `<span style="color:${type==='success'?'var(--green)':type==='error'?'var(--red)':'var(--accent)'}">${icon}</span><span>${msg}</span>`;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+function formatDate(iso) {
+  if (!iso) return '—';
+  return new Date(iso).toLocaleString('en-GB', { dateStyle:'short', timeStyle:'medium' });
+}
+
+function timeAgo(iso) {
+  if (!iso) return '—';
+  const diff = (Date.now() - new Date(iso)) / 1000;
+  if (diff < 60) return Math.round(diff) + 's ago';
+  if (diff < 3600) return Math.round(diff/60) + 'm ago';
+  if (diff < 86400) return Math.round(diff/3600) + 'h ago';
+  return Math.round(diff/86400) + 'd ago';
+}
+
+function duration(start, end) {
+  if (!start) return '—';
+  const ms = (end ? new Date(end) : new Date()) - new Date(start);
+  if (ms < 1000) return ms + 'ms';
+  if (ms < 60000) return (ms/1000).toFixed(1) + 's';
+  return Math.round(ms/60000) + 'm';
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// AUTO-POLLING
+// ════════════════════════════════════════════════════════════════════════════
+function startPolling() {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(() => {
+    const active = document.querySelector('.section.active');
+    if (active && active.id === 'section-dashboard') loadDashboard();
+    if (active && active.id === 'section-instances') loadInstances();
+  }, POLL_INTERVAL);
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('apiUrlDisplay').textContent = API_BASE;
+  updateTriggerTemplate();
+  randomEntityId();
+  loadDashboard();
+  startPolling();
+  checkApiHealth();
+});
+</script>
+</body>
+</html>

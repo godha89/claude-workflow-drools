@@ -1,0 +1,71 @@
+package com.flowforge.rules
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Workflow-Specific Rules
+//
+// These rules only fire for specific workflow types.
+// This is how you add a rule that applies to LOAN_APPLICATION but not WIRE_TRANSFER.
+//
+// Pattern:  workflowType == "YOUR_WORKFLOW_TYPE"
+// ─────────────────────────────────────────────────────────────────────────────
+
+import com.flowforge.eligibility.drools.EligibilityFact;
+
+
+// Rule: Loan applications require minimum age of 18
+rule "Loan Application - Minimum Age Required"
+    salience 75
+    when
+        $fact : EligibilityFact(
+            workflowType == "LOAN_APPLICATION",
+            age > 0,                   // only check if age was provided
+            age < 18,
+            result == "PASS"
+        )
+    then
+        $fact.fail(
+            "Loan Application - Minimum Age Required",
+            "Applicant age " + $fact.getAge() + " is below the minimum age of 18 for a loan",
+            "HARD"
+        );
+        update($fact);
+end
+
+
+// Rule: Wire transfers over a high-risk threshold need review
+rule "Wire Transfer - High Value Review"
+    salience 65
+    when
+        $fact : EligibilityFact(
+            workflowType == "WIRE_TRANSFER",
+            balance > 100000,          // balance here = transfer amount
+            result == "PASS"
+        )
+    then
+        $fact.review(
+            "Wire Transfer - High Value Review",
+            "Transfer amount " + $fact.getBalance() +
+            " exceeds high-value threshold — requires manual approval"
+        );
+        update($fact);
+end
+
+
+// Rule: Business accounts have relaxed risk thresholds
+rule "Business Account - Relaxed Risk"
+    salience 55
+    when
+        $fact : EligibilityFact(
+            entityType == "BUSINESS",
+            riskScore <= 0.6,          // businesses allowed up to 0.6 vs 0.4 for individuals
+            result == "FAIL",
+            firedRule == "Risk Score Too High"
+        )
+    then
+        // Override the previous risk fail for business accounts
+        $fact.setResult("REVIEW");
+        $fact.setReason("Business account risk score " + $fact.getRiskScore() +
+            " — within business threshold of 0.6, flagging for review");
+        $fact.setFiredRule("Business Account - Relaxed Risk");
+        update($fact);
+end

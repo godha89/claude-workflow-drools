@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration status="WARN" monitorInterval="30">
+
+    <Properties>
+        <Property name="LOG_DIR">${env:LOG_DIR:-/var/log/flowforge}</Property>
+        <Property name="APP_NAME">flowforge-workflow-engine</Property>
+        <Property name="LOG_PATTERN">%d{yyyy-MM-dd HH:mm:ss.SSS} [%t] %-5level %logger{36} [wf=%X{workflowId}] [inst=%X{instanceId}] [step=%X{stepId}] [trace=%X{traceId}] - %msg%n</Property>
+    </Properties>
+
+    <Appenders>
+
+        <!-- Console: human-readable for local dev -->
+        <Console name="Console" target="SYSTEM_OUT">
+            <PatternLayout pattern="${LOG_PATTERN}"/>
+        </Console>
+
+        <!-- File: structured JSON for log aggregation / ELK / Grafana Loki -->
+        <RollingFile name="JsonFile"
+                     fileName="${LOG_DIR}/flowforge.json"
+                     filePattern="${LOG_DIR}/flowforge-%d{yyyy-MM-dd}-%i.json.gz">
+            <JsonTemplateLayout>
+                <EventTemplateAdditionalField key="app" value="${APP_NAME}"/>
+                <EventTemplateAdditionalField key="env" value="${env:APP_ENV:-local}"/>
+            </JsonTemplateLayout>
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1" modulate="true"/>
+                <SizeBasedTriggeringPolicy size="100MB"/>
+            </Policies>
+            <DefaultRolloverStrategy max="30"/>
+        </RollingFile>
+
+        <!-- Audit log: separate file for workflow audit trail -->
+        <RollingFile name="AuditFile"
+                     fileName="${LOG_DIR}/flowforge-audit.log"
+                     filePattern="${LOG_DIR}/flowforge-audit-%d{yyyy-MM-dd}-%i.log.gz">
+            <PatternLayout pattern="%d{yyyy-MM-dd HH:mm:ss.SSS} AUDIT [inst=%X{instanceId}] [wf=%X{workflowId}] [trace=%X{traceId}] - %msg%n"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1"/>
+                <SizeBasedTriggeringPolicy size="50MB"/>
+            </Policies>
+            <DefaultRolloverStrategy max="90"/>
+        </RollingFile>
+
+        <!-- Error log: errors only -->
+        <RollingFile name="ErrorFile"
+                     fileName="${LOG_DIR}/flowforge-error.log"
+                     filePattern="${LOG_DIR}/flowforge-error-%d{yyyy-MM-dd}-%i.log.gz">
+            <PatternLayout pattern="${LOG_PATTERN}"/>
+            <ThresholdFilter level="ERROR" onMatch="ACCEPT" onMismatch="DENY"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1"/>
+            </Policies>
+            <DefaultRolloverStrategy max="30"/>
+        </RollingFile>
+
+        <!-- Async wrapper for performance -->
+        <Async name="AsyncConsole">
+            <AppenderRef ref="Console"/>
+        </Async>
+        <Async name="AsyncJsonFile">
+            <AppenderRef ref="JsonFile"/>
+        </Async>
+        <Async name="AsyncAudit">
+            <AppenderRef ref="AuditFile"/>
+        </Async>
+
+    </Appenders>
+
+    <Loggers>
+
+        <!-- Audit logger -->
+        <Logger name="AUDIT" level="INFO" additivity="false">
+            <AppenderRef ref="AsyncAudit"/>
+            <AppenderRef ref="AsyncConsole"/>
+        </Logger>
+
+        <!-- FlowForge engine loggers -->
+        <Logger name="com.flowforge" level="DEBUG" additivity="false">
+            <AppenderRef ref="AsyncConsole"/>
+            <AppenderRef ref="AsyncJsonFile"/>
+            <AppenderRef ref="ErrorFile"/>
+        </Logger>
+
+        <!-- Spring / Hibernate: reduce noise -->
+        <Logger name="org.springframework" level="INFO" additivity="false">
+            <AppenderRef ref="AsyncConsole"/>
+        </Logger>
+        <Logger name="org.hibernate" level="WARN" additivity="false">
+            <AppenderRef ref="AsyncConsole"/>
+        </Logger>
+        <Logger name="org.springframework.amqp" level="INFO" additivity="false">
+            <AppenderRef ref="AsyncConsole"/>
+        </Logger>
+
+        <Root level="INFO">
+            <AppenderRef ref="AsyncConsole"/>
+            <AppenderRef ref="AsyncJsonFile"/>
+        </Root>
+
+    </Loggers>
+
+</Configuration>

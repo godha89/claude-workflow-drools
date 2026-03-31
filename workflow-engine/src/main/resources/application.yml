@@ -1,0 +1,89 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+
+spring:
+  application:
+    name: flowforge-workflow-engine
+
+  # MongoDB - workflow definitions & check registry (schema-flexible)
+  data:
+    mongodb:
+      uri: ${MONGO_URI:mongodb://mongo:27017/flowforge}
+      database: flowforge
+
+  # Oracle - workflow instances, audit trail, status (relational / ACID)
+  datasource:
+    url: ${ORACLE_URL:jdbc:oracle:thin:@oracle:1521/FREEPDB1}
+    username: ${ORACLE_USER:flowforge}
+    password: ${ORACLE_PASS:flowforge}
+    driver-class-name: oracle.jdbc.OracleDriver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.OracleDialect
+        format_sql: true
+    open-in-view: false
+
+  # RabbitMQ - async process messaging
+  rabbitmq:
+    host: ${RABBITMQ_HOST:rabbitmq}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:flowforge}
+    password: ${RABBITMQ_PASS:flowforge}
+    virtual-host: /
+    listener:
+      simple:
+        acknowledge-mode: manual
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 1000
+          multiplier: 2
+
+  # Jackson
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    default-property-inclusion: non_null
+
+# Actuator endpoints
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+# FlowForge engine configuration
+flowforge:
+  engine:
+    # How long to wait for async RabbitMQ replies before timing out
+    async-reply-timeout-ms: 120000
+    # Max concurrent workflow executions
+    max-concurrent-workflows: 100
+  rabbitmq:
+    # Exchange for outbound process messages
+    process-exchange: flowforge.process.exchange
+    # Dead letter exchange for failed messages
+    dlx-exchange: flowforge.dlx.exchange
+    # Reply queue for async callbacks
+    reply-queue: flowforge.reply.queue
+
+logging:
+  config: classpath:log4j2.xml

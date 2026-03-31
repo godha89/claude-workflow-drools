@@ -1,0 +1,51 @@
+package com.flowforge.rules
+
+// ─────────────────────────────────────────────────────────────────────────────
+// KYC Rules
+//
+// HOW TO READ THESE RULES:
+//   "when"  → the condition to check
+//   "then"  → what happens if the condition is true
+//
+// HOW TO ADD A NEW RULE:
+//   Copy any rule block below, change the name, condition, and message.
+//   No Java knowledge needed — just change the values in quotes/numbers.
+// ─────────────────────────────────────────────────────────────────────────────
+
+import com.flowforge.eligibility.drools.EligibilityFact;
+
+// Rule 1: KYC must be verified
+// If KYC status is anything other than "VERIFIED", hard-fail immediately.
+rule "KYC Must Be Verified"
+    salience 100          // run this first (higher number = higher priority)
+    when
+        $fact : EligibilityFact(
+            kycStatus != "VERIFIED",
+            result == "PASS"      // only trigger if not already failed
+        )
+    then
+        $fact.fail(
+            "KYC Must Be Verified",
+            "KYC status is '" + $fact.getKycStatus() + "' — must be VERIFIED before proceeding",
+            "HARD"                // HARD = cannot be overridden by a human
+        );
+        update($fact);
+end
+
+
+// Rule 2: KYC status must not be null/empty
+rule "KYC Status Cannot Be Empty"
+    salience 110          // run before rule 1
+    when
+        $fact : EligibilityFact(
+            kycStatus == null || kycStatus == "",
+            result == "PASS"
+        )
+    then
+        $fact.fail(
+            "KYC Status Cannot Be Empty",
+            "KYC status is missing — cannot process without identity verification",
+            "HARD"
+        );
+        update($fact);
+end

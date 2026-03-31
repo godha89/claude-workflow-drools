@@ -1,0 +1,15 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY mock-services.py .
+
+EXPOSE 8081
+
+HEALTHCHECK --interval=15s --timeout=5s \
+  CMD curl -f http://localhost:8081/health || exit 1
+
+CMD ["gunicorn", "--bind", "0.0.0.0:8081", "--workers", "4", "--access-logfile", "-", "mock-services:app"]

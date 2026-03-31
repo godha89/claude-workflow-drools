@@ -1,0 +1,48 @@
+package com.flowforge.rules
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Balance Rules
+//
+// requiredBalance is set from the workflow definition params.
+// Example:  { "min_balance": 1000 }  →  fact.requiredBalance = 1000
+// ─────────────────────────────────────────────────────────────────────────────
+
+import com.flowforge.eligibility.drools.EligibilityFact;
+
+
+// Rule 1: Balance too low → hard fail (can't process without sufficient funds)
+rule "Insufficient Balance"
+    salience 90
+    when
+        $fact : EligibilityFact(
+            requiredBalance > 0,
+            balance < requiredBalance,
+            result == "PASS"
+        )
+    then
+        $fact.fail(
+            "Insufficient Balance",
+            "Account balance " + $fact.getBalance() +
+            " is below the required minimum of " + $fact.getRequiredBalance(),
+            "HARD"
+        );
+        update($fact);
+end
+
+
+// Rule 2: Zero balance is always a hard fail
+rule "Zero Balance Not Allowed"
+    salience 95
+    when
+        $fact : EligibilityFact(
+            balance <= 0,
+            result == "PASS"
+        )
+    then
+        $fact.fail(
+            "Zero Balance Not Allowed",
+            "Account balance is zero or negative — cannot proceed",
+            "HARD"
+        );
+        update($fact);
+end

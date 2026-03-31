@@ -1,0 +1,52 @@
+package com.flowforge.rules
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Risk Score Rules
+//
+// riskScore is a number from 0.0 (no risk) to 1.0 (maximum risk).
+// maxRiskScore is set from the workflow definition params.
+// Example:  { "threshold": 0.4 }  →  fact.maxRiskScore = 0.4
+// ─────────────────────────────────────────────────────────────────────────────
+
+import com.flowforge.eligibility.drools.EligibilityFact;
+
+
+// Rule 1: Risk score too high → soft fail (human can override)
+rule "Risk Score Too High"
+    salience 60
+    when
+        $fact : EligibilityFact(
+            maxRiskScore > 0,
+            riskScore > maxRiskScore,
+            result == "PASS"
+        )
+    then
+        $fact.fail(
+            "Risk Score Too High",
+            "Risk score " + $fact.getRiskScore() +
+            " exceeds the allowed maximum of " + $fact.getMaxRiskScore(),
+            "SOFT"
+        );
+        update($fact);
+end
+
+
+// Rule 2: Risk score in the warning zone (within 0.1 of limit) → review
+rule "Risk Score Near Limit - Flag For Review"
+    salience 50
+    when
+        $fact : EligibilityFact(
+            maxRiskScore > 0,
+            riskScore <= maxRiskScore,
+            riskScore > (maxRiskScore - 0.1),    // within 0.1 of the limit
+            result == "PASS"
+        )
+    then
+        $fact.review(
+            "Risk Score Near Limit - Flag For Review",
+            "Risk score " + $fact.getRiskScore() +
+            " is close to the limit of " + $fact.getMaxRiskScore() +
+            " — flagging for review"
+        );
+        update($fact);
+end

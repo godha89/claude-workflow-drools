@@ -1,0 +1,72 @@
+package com.flowforge.rules
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Credit Score Rules
+//
+// requiredCreditScore is set from the workflow definition params.
+// Example:  { "min_score": 650 }  →  fact.requiredCreditScore = 650
+//
+// To change the threshold: update the workflow definition in MongoDB.
+// No code change or redeployment needed.
+// ─────────────────────────────────────────────────────────────────────────────
+
+import com.flowforge.eligibility.drools.EligibilityFact;
+
+
+// Rule 1: Credit score below minimum → hard fail
+rule "Credit Score Below Minimum"
+    salience 80
+    when
+        $fact : EligibilityFact(
+            requiredCreditScore > 0,
+            creditScore < requiredCreditScore,
+            result == "PASS"
+        )
+    then
+        $fact.fail(
+            "Credit Score Below Minimum",
+            "Credit score " + $fact.getCreditScore() +
+            " is below the required minimum of " + $fact.getRequiredCreditScore(),
+            "SOFT"               // SOFT = a human reviewer can override this
+        );
+        update($fact);
+end
+
+
+// Rule 2: Borderline credit score (within 50 points of minimum) → send for review
+rule "Credit Score Borderline - Send For Review"
+    salience 70
+    when
+        $fact : EligibilityFact(
+            requiredCreditScore > 0,
+            creditScore >= requiredCreditScore,
+            creditScore < (requiredCreditScore + 50),   // within 50 points above minimum
+            result == "PASS"
+        )
+    then
+        $fact.review(
+            "Credit Score Borderline - Send For Review",
+            "Credit score " + $fact.getCreditScore() +
+            " is within 50 points of the minimum (" + $fact.getRequiredCreditScore() +
+            ") — flagging for manual review"
+        );
+        update($fact);
+end
+
+
+// Rule 3: No credit score data at all → send for review (not an automatic fail)
+rule "Credit Score Missing"
+    salience 85
+    when
+        $fact : EligibilityFact(
+            creditScore == 0,
+            requiredCreditScore > 0,
+            result == "PASS"
+        )
+    then
+        $fact.review(
+            "Credit Score Missing",
+            "No credit score data found — requires manual verification"
+        );
+        update($fact);
+end
